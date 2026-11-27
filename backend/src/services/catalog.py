@@ -3,14 +3,16 @@ import json
 
 from sqlalchemy import select
 
-from src.domain.project import normalize_rows, SPEC
+from src.domain.project import normalize_pairs, normalize_rows
+from src.domain.settings import DATASET_HEADERS, PAIR_COLUMNS
 from src.models.dataset import Dataset
 from src.services.audit import record
 from src.utils.csv_files import read_rows
 
 
 def overview(dataset):
-    return {'id': dataset.id, 'name': dataset.name, 'checksum': dataset.checksum, 'count': len(dataset.rows)}
+    return {'id': dataset.id, 'name': dataset.name, 'checksum': dataset.checksum,
+            'count': len(dataset.rows), 'pair_count': len(dataset.pair_rows or [])}
 
 
 def list_datasets(session):
@@ -24,17 +26,24 @@ def get_dataset(session, dataset_id):
     return dataset
 
 
-def add_dataset(session, name, rows, owner):
+def _checksum(rows):
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def add_dataset(session, name, rows, owner, pair_rows=()):
     normalized = normalize_rows(rows)
-    encoded = json.dumps(normalized, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()
-    dataset = Dataset(name=name, rows=normalized, checksum=hashlib.sha256(encoded).hexdigest(), created_by=owner)
+    normalized_pairs = normalize_pairs(list(pair_rows))
+    dataset = Dataset(name=name, rows=normalized, checksum=_checksum(normalized),
+                      pair_rows=normalized_pairs, pair_checksum=_checksum(normalized_pairs) if normalized_pairs else '',
+                      created_by=owner)
     session.add(dataset)
     session.flush()
     return dataset
 
 
 def import_dataset(session, payload, owner):
-    dataset = add_dataset(session, payload.name, read_rows(payload.csv, SPEC['columns']), owner)
+    pair_rows = read_rows(payload.pair_csv, PAIR_COLUMNS) if payload.pair_csv.strip() else []
+    dataset = add_dataset(session, payload.name, read_rows(payload.csv, DATASET_HEADERS), owner, pair_rows)
     record(session, 'dataset.imported', dataset.id, owner)
     session.commit()
     return overview(dataset)

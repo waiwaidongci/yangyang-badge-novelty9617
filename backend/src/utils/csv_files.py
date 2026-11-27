@@ -4,10 +4,11 @@ import re
 
 
 def read_rows(text, columns):
+    layouts = columns if isinstance(columns, tuple) else (tuple(columns),)
     source = csv.DictReader(io.StringIO(text.removeprefix('\ufeff'), newline=''), strict=True)
     try:
-        if source.fieldnames != columns:
-            raise ValueError('CSV 列名和顺序应为 ' + ', '.join(columns))
+        if source.fieldnames not in [list(layout) for layout in layouts]:
+            raise ValueError('CSV 列名和顺序应为 ' + ' 或 '.join(', '.join(layout) for layout in layouts))
         rows = []
         for row in source:
             if None in row or None in row.values():

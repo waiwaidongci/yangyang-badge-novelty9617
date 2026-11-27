@@ -3,6 +3,14 @@
 FIELDS = {'stroke_mm': (0, 20), 'slide_force_n': (0, 32), 'settle_ms': (0, 500), 'guide_gap_mm': (0, 4)}
 PARTITIONS = ('reference', 'calibration', 'pending')
 COLUMNS = ['part_id', 'bench_lot', 'partition', 'clip_variant', *FIELDS]
+BENCH_COLUMNS = ['measure_bench', 'origin_bench']
+DATASET_HEADERS = (tuple(COLUMNS), tuple(COLUMNS + BENCH_COLUMNS))
+PAIR_COLUMNS = ['standard_id', 'bench_a', 'bench_b',
+                *[f'{field}_a' for field in FIELDS], *[f'{field}_b' for field in FIELDS]]
+# 折回原台刻度时，允许任两条可接力路线之间的换算差上限（每项独立）。
+BENCH_TOLERANCES = {'stroke_mm': 0.10, 'slide_force_n': 0.30, 'settle_ms': 2.0, 'guide_gap_mm': 0.010}
+MIN_PAIR_STANDARDS = 1
+MAX_ROUTE_PATHS = 1024
 PARAMETERS = [
     {'key': 'nu', 'label': '核边界 ν', 'min': 0.05, 'max': 0.40, 'default': 0.12, 'step': 0.01},
     {'key': 'reference_quantile', 'label': '校准新颖度分位', 'min': 0.70, 'max': 0.99, 'default': 0.92, 'step': 0.01},
@@ -12,6 +20,9 @@ SPEC = {
     'dataset_name': '回展仓 WK-48 证件夹滑扣测力记录',
     'description': '按夹体版型拟合一类 SVM，用独立校准批确定核边界新颖度阈值。',
     'columns': COLUMNS,
+    'bench_columns': BENCH_COLUMNS,
+    'pair_columns': PAIR_COLUMNS,
+    'bench_tolerances': BENCH_TOLERANCES,
     'settings': PARAMETERS,
     'partitions': list(PARTITIONS),
 }

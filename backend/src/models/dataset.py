@@ -11,4 +11,6 @@ class Dataset(Base):
     name: Mapped[str] = mapped_column(String(140), unique=True)
     checksum: Mapped[str] = mapped_column(String(64))
     rows: Mapped[list] = mapped_column(JSON)
+    pair_rows: Mapped[list] = mapped_column(JSON, default=list)
+    pair_checksum: Mapped[str] = mapped_column(String(64), default='')
     created_by: Mapped[int] = mapped_column(ForeignKey('accounts.id'))

@@ -25,15 +25,15 @@ def claim():
         run.status = RunStatus.RUNNING
         dataset = session.get(Dataset, run.dataset_id)
         record(session, 'run.started', run.id)
-        return run.id, dataset.rows, run.settings
+        return run.id, dataset.rows, dataset.pair_rows or [], run.settings
 
 
 def execute(job):
-    run_id, rows, settings = job
+    run_id, rows, pair_rows, settings = job
     result = None
     error_message = None
     try:
-        result = analyze(rows, settings)
+        result = analyze(rows, settings, pair_rows)
         json.dumps(result, ensure_ascii=False, allow_nan=False)
     except ValueError as error:
         result = None
